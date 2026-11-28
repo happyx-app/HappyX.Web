@@ -370,6 +370,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    // The rest of the error's body, for the errors that say more (a vacation's clash).
+    readonly body: Record<string, unknown> = {},
   ) {
     super(message)
   }
@@ -444,7 +446,7 @@ async function sendJSON<T>(method: string, path: string, payload: unknown): Prom
   if (res.status === 401) throw new Unauthorized()
   if (res.status === 404) throw new NotFound()
   const body = res.status === 204 ? {} : await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, typeof body.error === 'string' ? body.error : res.statusText)
+  if (!res.ok) throw new ApiError(res.status, typeof body.error === 'string' ? body.error : res.statusText, body)
   return body as T
 }
 
@@ -578,29 +580,55 @@ export const clearCanvas = (guildID: string) => sendJSON<{ version: number }>('D
 // --- Vacations ---
 
 // A vacation: no survey or game from `from` to `to`, both included (YYYY-MM-DD). The person's own
-// applies in every server and has no discord_guild_id; one an admin set has the server's.
+// applies in every server they are in (everywhere) or in `guilds`; one an admin set
+// (set_by_admin) applies in that admin's server, its only one in `guilds`.
 export interface Vacation {
+  id: number
   from: string
   to: string
-  discord_guild_id?: string
-  guild_name?: string
+  everywhere: boolean
+  guilds: VacationGuild[]
+  // What the person tells the admins of those servers.
+  note: string
   set_by_admin: boolean
+  // How the admin who set it is shown in that server.
+  set_by_name?: string
 }
 
+export interface VacationGuild {
+  discord_guild_id: string
+  name: string
+}
+
+// The user's vacations that haven't ended, by first day, the servers they can pick, and how many
+// of their own they can have.
 export interface MyVacations {
-  own: Vacation | null
-  set_by_admins: Vacation[]
+  vacations: Vacation[]
+  guilds: VacationGuild[]
+  max: number
 }
 
-// A member's vacation as the server's admins see it. set_here is false for the member's own,
-// which admins can see but not change.
+export interface VacationInput {
+  from: string
+  to: string
+  everywhere: boolean
+  discord_guild_ids: string[]
+  note: string
+}
+
+// A vacation that applies in the server as its admins see it. set_here is one an admin of this
+// server set, which admins can change; the member's own they can only see.
 export interface GuildVacation {
+  id: number
   discord_user_id: string
   username: string
   display_name?: string
   from: string
   to: string
+  note: string
   set_here: boolean
+  set_by_you: boolean
+  set_by_name?: string
 }
 
 export interface GuildVacations {
@@ -608,23 +636,41 @@ export interface GuildVacations {
   members: Member[]
 }
 
+// vacationClash is the vacation a refused one shares days and a server with, if that's why.
+export function vacationClash(err: unknown): Vacation | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null
+  const v = err.body.overlaps
+  return v && typeof v === 'object' ? (v as Vacation) : null
+}
+
+// vacationLimit is how many there can be, when a vacation was refused for being one too many.
+export function vacationLimit(err: unknown): number | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null
+  return typeof err.body.max === 'number' ? err.body.max : null
+}
+
+const myVacationPath = (id: number) => `/me/vacations/${encodeURIComponent(String(id))}`
+const guildVacationPath = (guildID: string, id?: number) =>
+  `/guilds/${encodeURIComponent(guildID)}/vacations${id === undefined ? '' : `/${encodeURIComponent(String(id))}`}`
+
 export const myVacations = () => getJSON<MyVacations>('/me/vacations')
 
-export const setMyVacation = (from: string, to: string) => sendJSON<Vacation>('PUT', '/me/vacation', { from, to })
+export const addMyVacation = (v: VacationInput) => sendJSON<Vacation>('POST', '/me/vacations', v)
 
-export const deleteMyVacation = () => sendJSON<void>('DELETE', '/me/vacation', {})
+export const changeMyVacation = (id: number, v: VacationInput) => sendJSON<Vacation>('PUT', myVacationPath(id), v)
 
-// deleteVacationSetByAdmin removes the vacation an admin set for the user in that server.
-export const deleteVacationSetByAdmin = (guildID: string) =>
-  sendJSON<void>('DELETE', `/guilds/${encodeURIComponent(guildID)}/me/vacation`, {})
+// deleteMyVacation removes one of the user's vacations, also one an admin set for them.
+export const deleteMyVacation = (id: number) => sendJSON<void>('DELETE', myVacationPath(id), {})
 
-export const guildVacations = (guildID: string) => getJSON<GuildVacations>(`/guilds/${encodeURIComponent(guildID)}/vacations`)
+export const guildVacations = (guildID: string) => getJSON<GuildVacations>(guildVacationPath(guildID))
 
-export const setGuildVacation = (guildID: string, userID: string, from: string, to: string) =>
-  sendJSON<GuildVacation>('PUT', `/guilds/${encodeURIComponent(guildID)}/vacations/${encodeURIComponent(userID)}`, { from, to })
+export const addGuildVacation = (guildID: string, userID: string, from: string, to: string) =>
+  sendJSON<GuildVacation>('POST', guildVacationPath(guildID), { discord_user_id: userID, from, to })
 
-export const deleteGuildVacation = (guildID: string, userID: string) =>
-  sendJSON<void>('DELETE', `/guilds/${encodeURIComponent(guildID)}/vacations/${encodeURIComponent(userID)}`, {})
+export const changeGuildVacation = (guildID: string, id: number, from: string, to: string) =>
+  sendJSON<GuildVacation>('PUT', guildVacationPath(guildID, id), { from, to })
+
+export const deleteGuildVacation = (guildID: string, id: number) => sendJSON<void>('DELETE', guildVacationPath(guildID, id), {})
 
 // Something that happened to the team over one or more days (from = to for one day), marked on
 // the chart so a change in mood can be read against it. Admins and whoever can edit set them;
