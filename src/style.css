@@ -582,7 +582,7 @@ main:focus { outline: none; }
   border: 1px solid var(--control-border); border-radius: 10px; padding: 9px 12px;
 }
 .vacation-where { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-inline-size: 0; }
-.vacation-where > legend { padding: 0; margin-block-end: 8px; font-weight: 600; font-size: 0.9375rem; }
+.vacation-where > legend { padding: 0; margin-block-end: 0; font-weight: 600; font-size: 0.9375rem; }
 .vacation-servers { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; padding-inline-start: 36px; }
 .vacation-where:not(:has([value='some']:checked)) .vacation-servers { display: none; }
 .vacation-servers .radio { padding: 6px 12px; }
@@ -590,11 +590,16 @@ main:focus { outline: none; }
 .vacation-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .vacation-error:empty { display: none; }
 .vacation-error p { margin: 0; }
+.radio-text { display: grid; gap: 2px; }
+.radio-hint { color: var(--muted); font-size: 0.8125rem; }
+.vacation-status:empty { display: none; }
+.vacation-status { margin: 0; }
 .vacation-add:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 560px) {
   .vacation-list .vacation-row { grid-template-columns: minmax(0, 1fr); }
   .vacation-when strong, .vacation-meta .date { white-space: nowrap; }
   .vacation-actions { justify-content: start; gap: 8px; }
+  .vacation-actions .btn { min-block-size: 44px; padding-inline: 16px; }
 }
 .radios.stacked { flex-direction: column; align-items: flex-start; }
 .role-filter { display: grid; gap: 16px; }
