@@ -122,11 +122,13 @@ export function myVacationCard(onLoggedOut: () => void): HTMLElement {
   )
   // After a reload, where the focus goes: the add button, or the row just saved.
   let focusAfter: (() => HTMLElement | null) | null = null
+  // One status line for the card's whole life, so screen readers announce what it says.
+  const status = h('p', { class: 'small vacation-status', role: 'status' })
   const load: Reload = (then, after = {}) =>
     api.myVacations().then(
       (v) => {
         card.removeAttribute('aria-busy')
-        const view = new MyVacations(card, v, load, onLoggedOut)
+        const view = new MyVacations(card, v, load, onLoggedOut, status)
         view.render(after.said)
         const el = (then ?? focusAfter)?.()
         focusAfter = null
@@ -169,23 +171,19 @@ class MyVacations {
   // Set while changing the period a save clashed with, to go back to the one being saved.
   private back: Resume | null = null
   private readonly today = localToday()
-  // Says what the last action did, or why it failed, under the list.
-  private readonly status = h('p', { class: 'small vacation-status', role: 'status' })
 
   constructor(
     private readonly card: HTMLElement,
     private readonly v: api.MyVacations,
     private readonly reload: Reload,
     private readonly onLoggedOut: () => void,
+    // Says what the last action did, or why it failed, under the list.
+    private readonly status: HTMLElement,
   ) {}
 
   private own = () => this.v.vacations.filter((x) => !x.set_by_admin)
 
   render(said?: string) {
-    if (said !== undefined) {
-      this.status.className = 'small vacation-status muted'
-      this.status.textContent = said
-    }
     const full = this.own().length >= this.v.max
     const list = this.v.vacations.length
       ? h('ul', { class: 'grant-list vacation-list' }, ...this.v.vacations.map((x) => (this.editing === x.id ? h('li', { class: 'vacation-row-edit' }, this.editor(x)) : this.row(x))))
@@ -200,6 +198,15 @@ class MyVacations {
       foot = full ? h('div', { class: 'form-actions' }, add, h('p', { class: 'muted small', id: 'vacation-full' }, t('vacation.full', { max: this.v.max }))) : add
     }
     this.card.replaceChildren(h('h2', { id: 'vacation-title' }, t('vacation.title')), h('p', { class: 'muted small' }, t('vacation.help')), list, this.status, ...(foot ? [foot] : []))
+    if (said !== undefined) {
+      this.status.className = 'small vacation-status muted'
+      this.status.textContent = said
+    }
+  }
+
+  // inside reports whether the period being added is all in the one it clashed with.
+  private inside(): boolean {
+    return this.clash !== null && this.editing === 0 && this.draft !== null && covers(this.clash, this.draft)
   }
 
   // resume opens again the editor a clash interrupted, with what was typed in it.
@@ -231,7 +238,7 @@ class MyVacations {
   }
 
   private row(x: api.Vacation): HTMLElement {
-    const clash = this.clash?.id === x.id
+    const clash = this.clash?.id === x.id && !this.inside()
     const dates = vacationDates(x)
     const actions = h('div', { class: 'vacation-actions' })
     if (!x.set_by_admin) actions.append(actionButton(t('vacation.change'), t('vacation.changeNamed', { dates }), () => this.open(x.id)))
@@ -365,7 +372,10 @@ class MyVacations {
     }
     // The clash the last save ran into: marked in the list, with a way to change that one.
     const clash = this.clash
-    if (clash) {
+    // A new one whose days are all in that one adds nothing: said as a note, nothing to fix.
+    if (clash && this.inside()) {
+      error.replaceChildren(h('p', { class: 'small muted' }, t('vacation.overlaps.inside', { dates: vacationDates(clash), where: vacationWhereInline(clash) })))
+    } else if (clash) {
       const other = h('button', { class: 'btn btn-ghost small', type: 'button' }, t('vacation.overlaps.edit', { date: formatDay(clash.from) }))
       other.addEventListener('click', () => {
         const back = { id: this.editing!, draft: this.draft }
@@ -374,10 +384,8 @@ class MyVacations {
         this.back = back
       })
       // Only what this form can change: the last day of one that started, the dates with one server.
-      // A new one whose days are all in that one adds nothing: nothing to change then.
-      const inside = x === null && draft !== null && covers(clash, draft)
-      const how: Key = inside ? 'vacation.overlaps.inside' : isStarted ? 'vacation.overlaps.last' : guilds.length > 1 ? 'vacation.overlaps' : 'vacation.overlaps.dates'
-      fail(t(how, { dates: vacationDates(clash), where: vacationWhereInline(clash) }), clash.set_by_admin || inside ? null : other)
+      const how: Key = isStarted ? 'vacation.overlaps.last' : guilds.length > 1 ? 'vacation.overlaps' : 'vacation.overlaps.dates'
+      fail(t(how, { dates: vacationDates(clash), where: vacationWhereInline(clash) }), clash.set_by_admin ? null : other)
       datesInvalid(true)
     }
     const changed = () => {
@@ -465,11 +473,15 @@ export function guildVacationsCard(g: api.Guild, onLoggedOut: () => void): HTMLE
     h('h2', { id: 'guild-vacation-title' }, t('vacation.title')),
     h('p', { class: 'muted small' }, t('access.loading')),
   )
+  // One status line for the card's whole life, so screen readers announce what it says.
+  const status = h('p', { class: 'small vacation-status', role: 'status' })
   const load: Reload = (then, after = {}) =>
     api.guildVacations(g.discord_guild_id).then(
       (v) => {
         card.removeAttribute('aria-busy')
-        card.replaceChildren(...guildVacationsForm(g, v, load, onLoggedOut, after.said))
+        card.replaceChildren(...guildVacationsForm(g, v, load, onLoggedOut, status))
+        status.className = 'small vacation-status muted'
+        status.textContent = after.said ?? ''
         then?.()?.focus()
       },
       (err) => {
@@ -488,7 +500,7 @@ export function guildVacationMeta(x: api.GuildVacation): string {
   return x.note ? `«${x.note}» · ${by}` : by
 }
 
-function guildVacationsForm(g: api.Guild, v: api.GuildVacations, reload: Reload, onLoggedOut: () => void, said?: string): HTMLElement[] {
+function guildVacationsForm(g: api.Guild, v: api.GuildVacations, reload: Reload, onLoggedOut: () => void, listStatus: HTMLElement): HTMLElement[] {
   const today = todayIn(g.timezone)
   const members: Option[] = v.members.map(memberOption)
   const byID = new Map(members.map((o) => [o.id, o]))
@@ -511,8 +523,6 @@ function guildVacationsForm(g: api.Guild, v: api.GuildVacations, reload: Reload,
     showSaveError(to, err)
   }
   const list = h('ul', { class: 'grant-list vacation-list' })
-  // Says why removing one failed, under the list.
-  const listStatus = h('p', { class: 'small vacation-status muted', role: 'status' }, said ?? '')
   // While one is being changed, the rest of the card waits.
   const waiting = (on: boolean) => {
     form.inert = on
@@ -593,7 +603,7 @@ function guildVacationsForm(g: api.Guild, v: api.GuildVacations, reload: Reload,
       try {
         await api.changeGuildVacation(g.discord_guild_id, x.id, from, fields.to.value)
         save.dataset.dirty = 'false'
-        reload(() => document.querySelector<HTMLElement>(`[data-vacation="${x.id}"] button`), { said: t('vacation.admin.changed', { name: api.shownName(x) }) })
+        reload(() => document.querySelector<HTMLElement>(`[data-vacation="${x.id}"] button`), { said: t('vacation.admin.changed', { name: api.shownName(x), dates: vacationDates({ from, to: fields.to.value }) }) })
       } catch (err) {
         save.disabled = false
         failed(error, err)
@@ -603,7 +613,7 @@ function guildVacationsForm(g: api.Guild, v: api.GuildVacations, reload: Reload,
   }
   list.append(...v.vacations.map(row))
 
-  const fields = dateFields('guild-vacation', today)
+  const fields = dateFields('guild-vacation', today, undefined, false, true)
   const add = h('button', { class: 'btn btn-primary', type: 'submit' }, t('vacation.add'))
   const picker = combobox({
     id: 'vacation-member',
@@ -641,7 +651,7 @@ function guildVacationsForm(g: api.Guild, v: api.GuildVacations, reload: Reload,
     try {
       const saved = await api.addGuildVacation(g.discord_guild_id, picked!.id, fields.from.value, fields.to.value)
       add.dataset.dirty = 'false'
-      reload(() => document.querySelector<HTMLElement>(`[data-vacation="${saved.id}"] button`) ?? focusAdd(), { said: t('vacation.admin.added', { name: picked!.label }) })
+      reload(() => document.querySelector<HTMLElement>(`[data-vacation="${saved.id}"] button`) ?? focusAdd(), { said: t('vacation.admin.added', { name: picked!.label, dates: vacationDates(saved) }) })
     } catch (err) {
       add.disabled = false
       failed(status, err)

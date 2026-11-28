@@ -591,6 +591,9 @@ main:focus { outline: none; }
 .vacation-error:empty { display: none; }
 .vacation-error p { margin: 0; }
 .radio-text { display: grid; gap: 2px; }
+.radio:has(.radio-text) { align-items: start; }
+.radio:has(.radio-text) > input { margin-block-start: 0.2em; }
+.vacation-form[inert] { opacity: 0.5; }
 .radio-hint { color: var(--muted); font-size: 0.8125rem; }
 .vacation-status:empty { display: none; }
 .vacation-status { margin: 0; }
