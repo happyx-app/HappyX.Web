@@ -486,8 +486,8 @@ function buildHeader(m: api.Me, list: sidebar.Server[]) {
       const g = m.guilds.find((x) => x.discord_guild_id === cur.id)
       const off = sidebar.gameOff(cur, !!g && api.canManage(g))
       game.hidden = off !== null
-      // Greyed only where it can say why; with no reason to give, it isn't shown.
-      gameOff.hidden = off === null || off === 'unknown' || gameOffStyle === 'hide'
+      // Greyed only for who can turn it on, with the link to do it; for everyone else it isn't shown.
+      gameOff.hidden = off !== 'offCanManage' || gameOffStyle === 'hide'
       if (off) offText.textContent = t(`game.off.${off}`)
       offLink.hidden = off !== 'offCanManage'
       offLink.href = `#/g/${cur.id}/settings?f=games`
