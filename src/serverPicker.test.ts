@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Guild } from './api'
-import { current, gameOff, guildOf, pickTarget, servers, teamLink, type Server } from './sidebar'
+import { current, gameOff, guildOf, pickTarget, servers, teamLink, type Server } from './serverPicker'
 
 const guild = (id: string, name: string, access?: Guild['access']) => ({ discord_guild_id: id, name, access }) as Guild
 

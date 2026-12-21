@@ -1,5 +1,5 @@
-// What the side bar shows: the servers to pick from, which one is current, and where each of its
-// links goes. Kept apart from the DOM so it can be tested.
+// What the top bar's server picker shows: the servers to pick from, which one is current, and
+// where each of the bar's links goes. Kept apart from the DOM so it can be tested.
 
 import type { Me } from './api'
 
@@ -21,7 +21,7 @@ export interface Server {
   gamesEnabled: boolean | null
 }
 
-// The bar's links: the current server's three pages, and the user's own.
+// The bar's spots: the current server's pages (settings only via the panel), and the user's own.
 export type Spot = 'team' | 'game' | 'settings' | 'me'
 
 // Every server the user is in, each once: the ones with a panel first, then those where they are
