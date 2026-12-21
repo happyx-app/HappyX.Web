@@ -1312,14 +1312,14 @@ label.chip:has(:focus-visible) { outline: 2px solid var(--accent); outline-offse
    popover lists every server and «All servers». */
 .srv { min-inline-size: 0; }
 .srv-btn {
-  display: flex; align-items: center; gap: 8px; max-inline-size: 240px; padding: 4px 8px 4px 4px; border-radius: 10px;
+  display: flex; align-items: center; gap: 8px; max-inline-size: 240px; block-size: 40px; padding: 0 10px 0 5px; border-radius: 999px;
   border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; text-align: start;
 }
 button.srv-btn { cursor: pointer; }
 button.srv-btn:hover { background: var(--surface-2); }
 .srv-btn > .icon { inline-size: 16px; block-size: 16px; flex: none; color: var(--muted); }
 .srv-icon {
-  inline-size: 30px; block-size: 30px; flex: none; display: grid; place-items: center; border-radius: 8px;
+  inline-size: 28px; block-size: 28px; flex: none; display: grid; place-items: center; border-radius: 50%;
   background: var(--series-soft); color: var(--ink); font: 800 0.875rem/1 var(--display);
 }
 .srv-text { display: grid; flex: 1; min-inline-size: 0; line-height: 1.25; }
@@ -1335,6 +1335,7 @@ button.srv-btn:hover { background: var(--surface-2); }
 .srv-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .srv-menu a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; min-block-size: var(--target); color: var(--ink); text-decoration: none; }
 .srv-menu a:hover { background: var(--surface-2); }
+.srv-menu a[aria-current] { background: var(--series-soft); font-weight: 600; }
 .srv-menu .srv-icon { inline-size: 28px; block-size: 28px; font-size: 0.8125rem; }
 .srv-menu a > .icon { inline-size: 16px; block-size: 16px; flex: none; color: var(--accent); }
 .srv-all { border-block-start: 1px solid var(--border); margin-block-start: 4px; padding-block-start: 4px; }
@@ -1347,16 +1348,20 @@ button.srv-btn:hover { background: var(--surface-2); }
 }
 /* «Who's who?» where it isn't open to the user: greyed out (not by colour only: dashed underline
    and help cursor), and its toggletip says why. */
-.nav-off { border: 0; background: none; font: inherit; font-weight: 500; font-size: 0.9375rem; color: var(--muted); cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
-.nav-off:hover { background: none; color: var(--ink-2); }
+.nav-off { border: 0; background: none; font-family: inherit; color: var(--muted); cursor: help; gap: 6px; }
+.nav-off .icon { inline-size: 14px; block-size: 14px; }
+.nav-off:hover, .nav-off:has(+ :popover-open) { background: var(--surface-2); color: var(--muted); }
+#game-off-tip { display: none; }
+#game-off-tip:is(:popover-open, .\:popover-open) { display: grid; gap: 6px; }
+.tip-link { font-weight: 600; }
 @supports (position-area: block-end) { #game-off-tip { position-area: block-end span-inline-end; } }
 /* Phones: logo, picker and account on the first row; the links on a row of their own. */
 @media (max-width: 640px) {
-  .topbar:has(.srv) { flex-wrap: wrap; row-gap: 8px; padding-bottom: 6px; }
+  .topbar:has(.srv) { flex-wrap: wrap; row-gap: 4px; padding-block: 8px 4px; }
   .topbar:has(.srv) .topbar-left { display: contents; }
   .topbar:has(.srv) .brand { order: 0; }
   .topbar:has(.srv) .srv { order: 1; flex: 1; }
-  .topbar:has(.srv) .srv-btn { max-inline-size: none; inline-size: 100%; }
+  .topbar:has(.srv) .srv-btn { max-inline-size: none; inline-size: 100%; border-radius: 10px; }
   .topbar:has(.srv) .user { order: 2; }
   .topbar:has(.srv) .nav { order: 3; flex: 1 0 100%; margin: 0 -6px; }
   .topbar:has(.srv) .brand-text { display: none; }

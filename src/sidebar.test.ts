@@ -16,7 +16,7 @@ describe('servers', () => {
       ['2', 'view', true, false, true],
       // An older API leaves access out: the user owns it.
       ['3', 'admin', true, false, true],
-      ['4', 'member', true, true, false],
+      ['4', 'member', false, true, false],
       ['5', 'member', false, true, false],
     ])
   })

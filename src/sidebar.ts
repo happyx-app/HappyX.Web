@@ -11,7 +11,8 @@ export interface Server {
   id: string
   name: string
   role: Role
-  // Whether it has each page: «Team» (its panel, or the member page with the team canvas),
+  // Whether it has each page: «Team» (its panel; for a member who doesn't play, the member page
+  // with the team canvas, else the game is their page there),
   // «Who's who?» and its settings (read only for who can only look, as the panel's link was).
   team: boolean
   game: boolean
@@ -34,7 +35,7 @@ export function servers(m: Pick<Me, 'guilds' | 'games' | 'member_guilds'>): Serv
   for (const g of m.member_guilds ?? []) {
     if (seen.has(g.discord_guild_id)) continue
     seen.add(g.discord_guild_id)
-    list.push({ id: g.discord_guild_id, name: g.name, role: 'member', team: true, game: games.has(g.discord_guild_id), settings: false, gamesEnabled: null })
+    list.push({ id: g.discord_guild_id, name: g.name, role: 'member', team: !games.has(g.discord_guild_id), game: games.has(g.discord_guild_id), settings: false, gamesEnabled: null })
   }
   for (const g of m.games) {
     if (seen.has(g.discord_guild_id)) continue

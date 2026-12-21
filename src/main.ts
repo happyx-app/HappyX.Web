@@ -421,11 +421,15 @@ function buildHeader(m: api.Me, list: sidebar.Server[]) {
   const game = h('a', { href: '#/', class: 'nav-link' }, t('game.title'))
   // The game where it isn't open to the user: greyed out, and hovering, focusing or tapping it
   // says why («interest-triggered-tooltips»: a toggletip, so touch and keyboard reach it too).
-  const offTip = h('div', { id: 'game-off-tip', popover: 'hint', role: 'tooltip', class: 'tip' })
+  // Not a plain tooltip: for who can turn the game on it holds a link to do it, so it is an auto
+  // popover (closes on a click outside or Esc) that hovering also opens.
+  const offText = h('p', {})
+  const offLink = h('a', { href: '#/', class: 'tip-link' }, t('game.off.turnOn'))
+  const offTip = h('div', { id: 'game-off-tip', popover: 'auto', class: 'tip', onfocusout: closeOnLeave, onclick: (e: Event) => (e.target as Element).closest('a') && offTip.hidePopover() }, offText, offLink)
   const gameOff = h('button', {
-    type: 'button', class: 'nav-link nav-off', 'aria-describedby': 'game-off-tip',
-    interestfor: 'game-off-tip', popovertarget: 'game-off-tip', popovertargetaction: 'show',
-  }, t('game.title'))
+    type: 'button', class: 'nav-link nav-off', 'aria-disabled': 'true',
+    interestfor: 'game-off-tip', popovertarget: 'game-off-tip',
+  }, icons.lock(), t('game.title'))
   const meLink = h('a', { href: '#/me', class: 'nav-link' }, t('nav.me'))
 
   const bar = h(
@@ -482,8 +486,11 @@ function buildHeader(m: api.Me, list: sidebar.Server[]) {
       const g = m.guilds.find((x) => x.discord_guild_id === cur.id)
       const off = sidebar.gameOff(cur, !!g && api.canManage(g))
       game.hidden = off !== null
-      gameOff.hidden = off === null || gameOffStyle === 'hide'
-      if (off) offTip.textContent = t(`game.off.${off}`)
+      // Greyed only where it can say why; with no reason to give, it isn't shown.
+      gameOff.hidden = off === null || off === 'unknown' || gameOffStyle === 'hide'
+      if (off) offText.textContent = t(`game.off.${off}`)
+      offLink.hidden = off !== 'offCanManage'
+      offLink.href = `#/g/${cur.id}/settings?f=games`
     }
     // The page's link is marked only while it shows the bar's server.
     const links: [sidebar.Spot, HTMLAnchorElement][] = [['team', team], ['game', game], ['me', meLink]]
@@ -831,7 +838,7 @@ async function renderGuild(m: api.Me, guildID: string, preset: Preset, chosen = 
     h(
       'main',
       { class: 'container' },
-      m.guilds.length > 1 ? h('a', { class: 'back', href: '#/' }, `← ${t('nav.servers')}`) : null,
+      // Other servers are in the top bar's picker.
       h(
         'div',
         { class: 'title-row' },
@@ -2117,7 +2124,6 @@ async function renderGame(m: api.Me, guildID: string, toHistory = false) {
     h(
       'main',
       { class: 'container game-page' },
-      m.games.length > 1 ? h('a', { class: 'back', href: '#/games' }, `← ${t('games.title')}`) : null,
       h('div', {}, h('h1', {}, t('game.title')), subtitle),
       body,
     ),
