@@ -54,3 +54,4 @@ export const team: Icon = () => icon(path('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4
 export const game: Icon = () => icon(path('M7.9 20A9 9 0 1 0 4 16.1L2 22z'), path('M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01'))
 export const smile: Icon = () => icon(s('circle', { cx: 12, cy: 12, r: 10 }), path('M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'))
 export const chevronsUpDown: Icon = () => icon(path('m7 15 5 5 5-5M7 9l5-5 5 5'))
+export const trendingUp: Icon = () => icon(path('m22 7-8.5 8.5-5-5L2 17'), path('M16 7h6v6'))

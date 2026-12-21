@@ -431,7 +431,7 @@ function buildHeader(m: api.Me, list: sidebar.Server[]) {
     interestfor: 'game-off-tip', popovertarget: 'game-off-tip',
   }, icons.lock(), t('game.title'))
   // The user's own page: on the right, by the account, apart from the links that follow the picker.
-  const meLink = h('a', { href: '#/me', class: 'nav-link me-link' }, icons.smile(), h('span', { class: 'me-label' }, t('nav.me')))
+  const meLink = h('a', { href: '#/me', class: 'nav-link me-link' }, icons.trendingUp(), h('span', { class: 'me-label' }, t('nav.me')))
 
   const bar = h(
     'header',
@@ -479,7 +479,8 @@ function buildHeader(m: api.Me, list: sidebar.Server[]) {
     const cur = sidebar.current(list, shown, rememberedServer())
     if (cur) {
       name.textContent = cur.name
-      sub.textContent = role(cur)
+      // On a page about all servers (My evolution) the picker only says where it would take you.
+      sub.textContent = shown === cur.id ? role(cur) : t('side.last')
       icon.textContent = initial(cur.name)
       pick?.setAttribute('aria-label', t('side.pick', { name: cur.name }))
       team.hidden = !cur.team

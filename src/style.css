@@ -1367,7 +1367,7 @@ button.srv-btn:hover { background: var(--surface-2); }
   .topbar:has(.srv) .brand-text { display: none; }
 }
 /* «My evolution» beside the account: the user's own, the same whichever server is picked. */
-.nav-you { flex: none; }
+.nav-you { flex: none; margin-inline-start: auto; }
 .me-link { gap: 6px; }
 .me-link .icon { inline-size: 18px; block-size: 18px; }
 /* On a phone it goes to the end of the links' row, still apart from the server's links. */
@@ -1375,5 +1375,5 @@ button.srv-btn:hover { background: var(--surface-2); }
   .topbar:has(.srv) .user { display: contents; }
   .topbar:has(.srv) .account-btn { order: 2; }
   .topbar:has(.srv) .topbar-left .nav { flex: 1 1 auto; margin-inline-end: 0; }
-  .topbar:has(.srv) .nav-you { order: 4; }
+  .topbar:has(.srv) .nav-you { order: 4; padding-inline-start: 6px; border-inline-start: 1px solid var(--border); }
 }
