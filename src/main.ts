@@ -430,7 +430,8 @@ function buildHeader(m: api.Me, list: sidebar.Server[]) {
     type: 'button', class: 'nav-link nav-off', 'aria-disabled': 'true',
     interestfor: 'game-off-tip', popovertarget: 'game-off-tip',
   }, icons.lock(), t('game.title'))
-  const meLink = h('a', { href: '#/me', class: 'nav-link' }, t('nav.me'))
+  // The user's own page: on the right, by the account, apart from the links that follow the picker.
+  const meLink = h('a', { href: '#/me', class: 'nav-link me-link' }, icons.smile(), h('span', { class: 'me-label' }, t('nav.me')))
 
   const bar = h(
     'header',
@@ -440,7 +441,7 @@ function buildHeader(m: api.Me, list: sidebar.Server[]) {
       { class: 'topbar-left' },
       brand(),
       picker,
-      h('nav', { class: 'nav', 'aria-label': t('nav.main') }, list.length ? team : null, list.length ? game : null, list.length ? gameOff : null, list.length ? offTip : null, meLink),
+      h('nav', { class: 'nav', 'aria-label': t('nav.main') }, list.length ? team : null, list.length ? game : null, list.length ? gameOff : null, list.length ? offTip : null),
     ),
     // «content-first-noise-reduction»: theme, language and log out go in a popover behind the
     // account button instead of four controls in the bar. popovertarget gives click, Enter, Esc
@@ -448,6 +449,7 @@ function buildHeader(m: api.Me, list: sidebar.Server[]) {
     h(
       'div',
       { class: 'user' },
+      h('nav', { class: 'nav nav-you', 'aria-label': t('side.you') }, meLink),
       h('button', { class: 'account-btn', type: 'button', popovertarget: 'account-menu', 'aria-label': t('account.button', { name: u.username }) }, avatar, h('span', { class: 'user-name' }, u.username), icons.chevron()),
       // A non-modal dialog shown as a popover: the button opens and closes it, Esc and a click
       // outside close it, and focus moves into it (to the radio with autofocus).
