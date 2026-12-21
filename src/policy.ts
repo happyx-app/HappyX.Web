@@ -9,7 +9,7 @@ import { lang } from './i18n'
 
 // The day the text last changed, shown at the top. When the change is one people should read
 // again, also move PrivacyPolicyDate in HappyX.Api: the survey links this page until they answer.
-export const updated = '2026-11-20'
+export const updated = '2026-12-21'
 
 // The shape of a legal page, shared with the terms of service (terms.ts).
 export type Inline = string | { text: string; href: string }
@@ -40,10 +40,25 @@ const es = (): Policy => ({
             ['Los dibujos del lienzo del equipo, con quién los hizo.'],
             ['Las vacaciones que pones tú o que un admin te pone: el primer y el último día, y quién las puso.'],
             ['De cada servidor: su ID, su nombre, quién es el admin principal, a quién da acceso y sus ajustes (canales, roles, horario, idioma).'],
-            ['Al entrar en la web: una cookie de sesión con tu ID, nombre, avatar y los servidores que gestionas. Caduca a las 12 horas y HappyX no guarda una copia. El idioma y el tema se guardan solo en tu navegador.'],
+            ['Al entrar en la web: una cookie de sesión con tu ID, nombre, avatar y los servidores que gestionas. Caduca a las 12 horas y HappyX no guarda una copia.'],
           ],
         },
         { p: ['HappyX no guarda tu email ni tu contraseña o token de Discord, no lee los mensajes de los canales y no usa cookies de analítica ni de publicidad.'] },
+      ],
+    },
+    {
+      title: 'Cookies y lo que se guarda en tu navegador',
+      body: [
+        { p: ['Solo las que hacen falta para que la web funcione o para recordar lo que eliges. Ninguna es de terceros ni sirve para analítica o publicidad, así que no se pide consentimiento.'] },
+        {
+          ul: [
+            ['Cookie happyx_session: mantiene tu sesión. 12 horas.'],
+            ['Cookie happyx_oauth_state: comprueba que el inicio de sesión con Discord lo empezaste tú. 10 minutos.'],
+            ['Cookie happyx_oauth_next: la página a la que volver después de iniciar sesión. 10 minutos.'],
+            ['En tu navegador, hasta que lo borres: el idioma (happyx.lang), el tema (happyx.theme), el último servidor que miraste (happyx.server) y si ya viste el aviso del lienzo (happyx.canvas.seen) o la celebración de cada ronda del juego (happyx.game.seen…).'],
+          ],
+        },
+        { p: ['Los avatares se cargan desde los servidores de Discord, que ven tu dirección IP.'] },
       ],
     },
     {
@@ -142,10 +157,25 @@ const en = (): Policy => ({
             ['Drawings on the team canvas, with who made them.'],
             ['Vacations you set, or an admin sets for you: the first and last day, and who set them.'],
             ['For each server: its ID, its name, who the main admin is, who it gives access to and its settings (channels, roles, schedule, language).'],
-            ['When you log in to the website: a session cookie with your ID, name, avatar and the servers you manage. It expires after 12 hours and HappyX keeps no copy of it. Language and theme are saved only in your browser.'],
+            ['When you log in to the website: a session cookie with your ID, name, avatar and the servers you manage. It expires after 12 hours and HappyX keeps no copy of it.'],
           ],
         },
         { p: ["HappyX doesn't store your email or your Discord password or token, doesn't read channel messages and uses no analytics or advertising cookies."] },
+      ],
+    },
+    {
+      title: 'Cookies and what is saved in your browser',
+      body: [
+        { p: ['Only what the website needs to work or to remember your choices. None are third-party or used for analytics or advertising, so no consent is asked for.'] },
+        {
+          ul: [
+            ['Cookie happyx_session: keeps you logged in. 12 hours.'],
+            ['Cookie happyx_oauth_state: checks that you started the Discord login yourself. 10 minutes.'],
+            ['Cookie happyx_oauth_next: the page to return to after logging in. 10 minutes.'],
+            ['In your browser, until you clear it: the language (happyx.lang), the theme (happyx.theme), the last server you looked at (happyx.server), and whether you already saw the canvas hint (happyx.canvas.seen) or each game round’s celebration (happyx.game.seen…).'],
+          ],
+        },
+        { p: ['Avatars load from Discord’s servers, which see your IP address.'] },
       ],
     },
     {
