@@ -2076,7 +2076,7 @@ function renderPrivacy(m: api.Me) {
 // A logged-out visitor who follows a link into the app (the bot's game link, say) is asked to log
 // in, and comes back to the same page afterwards. Other routes show the landing page.
 function signInReason(path: string) {
-  if (/^\/g\/\d+(\/settings)?$/.test(path)) return t('signin.guild')
+  if (/^\/g\/\d+(\/settings)?$/.test(path) || path === '/servers') return t('signin.guild')
   if (/^\/game\/\d+$/.test(path) || path === '/games') return t('signin.game')
   if (path === '/me') return t('signin.me')
   if (path === '/privacy') return t('signin.privacy')
