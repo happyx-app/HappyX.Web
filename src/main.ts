@@ -483,15 +483,29 @@ function buildHeader(m: api.Me, list: picker.Server[]) {
         languageField(),
         api.isDemo
           ? null
-          : h('button', {
-              class: 'btn btn-ghost account-out', type: 'button',
-              onclick: async () => {
-                await api.logout()
-                me = null
-                location.hash = ''
-                route()
-              },
-            }, icons.logout(), t('account.logout')),
+          : h(
+              'div',
+              { class: 'account-actions' },
+              // «Your data» was only in the footer: here too, by the account it belongs to.
+              h('a', { href: '#/privacy', class: 'btn btn-ghost account-action', onclick: () => document.getElementById('account-menu')?.hidePopover() }, icons.database(), t('privacy.title')),
+              h('button', {
+                class: 'btn btn-ghost account-action', type: 'button',
+                onclick: async (e: Event) => {
+                  // One log out, however many clicks; back on if it fails, to try again.
+                  const out = e.currentTarget as HTMLButtonElement
+                  out.disabled = true
+                  try {
+                    await api.logout()
+                  } catch {
+                    out.disabled = false
+                    return
+                  }
+                  me = null
+                  location.hash = ''
+                  route()
+                },
+              }, icons.logout(), t('account.logout')),
+            ),
       ),
     ),
   )

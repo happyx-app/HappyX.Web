@@ -1032,8 +1032,9 @@ html { container-type: scroll-state; }
 .choice input { margin: 0; }
 .lang-field { display: grid; }
 .account-menu .lang-picker { inline-size: 100%; border-radius: 8px; padding: 8px 10px; font-size: 0.9375rem; color: var(--ink); }
-.account-out { justify-content: flex-start; gap: 10px; border-width: 1px 0 0; border-color: var(--border); border-radius: 0; padding: 14px 8px 2px; min-block-size: var(--target); }
-.account-out:hover { background: none; color: var(--accent); }
+.account-actions { display: grid; border-top: 1px solid var(--border); padding-top: 8px; }
+.account-action { justify-content: flex-start; gap: 10px; border: 0; border-radius: 8px; padding: 8px; min-block-size: var(--target); color: var(--ink); text-decoration: none; }
+.account-action:hover { background: var(--surface-2); color: var(--accent); }
 /* «branded-select-styling»: the native <select>, customisable where supported. */
 @supports (appearance: base-select) {
   .lang-picker, .lang-picker::picker(select) { appearance: base-select; }
