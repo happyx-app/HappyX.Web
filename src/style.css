@@ -1032,8 +1032,13 @@ html { container-type: scroll-state; }
 .choice input { margin: 0; }
 .lang-field { display: grid; }
 .account-menu .lang-picker { inline-size: 100%; border-radius: 8px; padding: 8px 10px; font-size: 0.9375rem; color: var(--ink); }
-.account-out { justify-content: flex-start; gap: 10px; border-width: 1px 0 0; border-color: var(--border); border-radius: 0; padding: 14px 8px 2px; min-block-size: var(--target); }
-.account-out:hover { background: none; color: var(--accent); }
+.account-actions { display: grid; border-top: 1px solid var(--border); padding-top: 8px; }
+/* Icons centred under the radios above (13 px radio in 8 px; 18 px icon in 6 px), text lined up. */
+.account-action { justify-content: flex-start; gap: 7px; border: 0; border-radius: 8px; padding: 8px 8px 8px 6px; min-block-size: var(--target); color: var(--ink); text-decoration: none; }
+.account-action:hover { background: var(--surface-2); color: var(--accent); }
+.account-action:disabled { background: none; cursor: progress; }
+.account-said:empty { display: none; }
+.account-said { margin: 4px 8px 0; }
 /* «branded-select-styling»: the native <select>, customisable where supported. */
 @supports (appearance: base-select) {
   .lang-picker, .lang-picker::picker(select) { appearance: base-select; }
@@ -1380,3 +1385,5 @@ button.srv-btn:hover { background: var(--surface-2); }
 @media (max-width: 359px) {
   .me-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+/* Cookie and storage names in the privacy policy: set apart from the prose, and free to break. */
+.policy-section code { font: 0.875em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }

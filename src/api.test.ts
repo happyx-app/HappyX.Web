@@ -28,3 +28,26 @@ it('names people as their server shows them, or by username with an older API', 
   expect(adminName({} as Guild)).toBe('')
 })
 
+
+it('tells a vacation refused for too many kept from one too many planned', async () => {
+  const { ApiError, vacationKept, vacationLimit } = await import('./api')
+  const kept = new ApiError(409, 'too many vacations kept', { error: 'too many vacations kept', kept: 100 })
+  expect(vacationKept(kept)).toBe(100)
+  expect(vacationLimit(kept)).toBeNull()
+  const max = new ApiError(409, 'too many vacations', { error: 'too many vacations', max: 10 })
+  expect(vacationKept(max)).toBeNull()
+  expect(vacationKept(new ApiError(400, 'bad', { kept: 1 }))).toBeNull()
+})
+
+it('fails a log out the API refused', async () => {
+  const { logout, ApiError } = await import('./api')
+  const real = globalThis.fetch
+  try {
+    globalThis.fetch = (async () => new Response('', { status: 500 })) as typeof fetch
+    await expect(logout()).rejects.toBeInstanceOf(ApiError)
+    globalThis.fetch = (async () => new Response(null, { status: 204 })) as typeof fetch
+    await expect(logout()).resolves.toBeUndefined()
+  } finally {
+    globalThis.fetch = real
+  }
+})

@@ -450,6 +450,8 @@ class MyVacations {
         }
         const max = api.vacationLimit(err)
         if (max !== null) return fail(t('vacation.full', { max }))
+        const kept = api.vacationKept(err)
+        if (kept !== null) return fail(t('vacation.kept', { kept }))
         const status = h('p', { class: 'small' })
         showSaveError(status, err)
         error.replaceChildren(status)
@@ -518,6 +520,12 @@ function guildVacationsForm(g: api.Guild, v: api.GuildVacations, reload: Reload,
     if (max !== null) {
       to.className = 'small error'
       to.textContent = t('vacation.admin.full', { max })
+      return
+    }
+    const kept = api.vacationKept(err)
+    if (kept !== null) {
+      to.className = 'small error'
+      to.textContent = t('vacation.admin.kept', { kept })
       return
     }
     showSaveError(to, err)

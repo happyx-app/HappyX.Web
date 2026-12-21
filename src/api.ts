@@ -523,9 +523,11 @@ export const proposeQuestion = (guildID: string, question: string) =>
 export const guessGame = (guildID: string, guesses: Record<string, string>) =>
   sendJSON<void>('PUT', `/guilds/${encodeURIComponent(guildID)}/game/guesses`, { guesses })
 
+// logout ends the session. It throws when the API didn't end it, so the page doesn't act as if.
 export async function logout(): Promise<void> {
   if (isDemo) return
-  await fetch(`${base}/auth/logout`, { method: 'POST', credentials: 'same-origin' })
+  const res = await fetch(`${base}/auth/logout`, { method: 'POST', credentials: 'same-origin' })
+  if (!res.ok) throw new ApiError(res.status, `logout failed: ${res.status}`)
 }
 
 // --- Team canvas ---
@@ -647,6 +649,13 @@ export function vacationClash(err: unknown): Vacation | null {
 export function vacationLimit(err: unknown): number | null {
   if (!(err instanceof ApiError) || err.status !== 409) return null
   return typeof err.body.max === 'number' ? err.body.max : null
+}
+
+// vacationKept is how many can be kept, when a vacation was refused because the person has that
+// many kept already, past ones included.
+export function vacationKept(err: unknown): number | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null
+  return typeof err.body.kept === 'number' ? err.body.kept : null
 }
 
 const myVacationPath = (id: number) => `/me/vacations/${encodeURIComponent(String(id))}`
