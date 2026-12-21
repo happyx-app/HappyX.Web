@@ -1307,3 +1307,76 @@ label.chip:has(:focus-visible) { outline: 2px solid var(--accent); outline-offse
 .event-color:has(input:checked) span { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 .event-color:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; }
 @media (pointer: coarse) { .event-colors { gap: 2px; } .event-color { inline-size: 44px; block-size: 44px; } }
+
+/* The server picker in the top bar (main.ts buildHeader): the current server and its role; its
+   popover lists every server and «All servers». */
+.srv { min-inline-size: 0; }
+.srv-btn {
+  display: flex; align-items: center; gap: 8px; max-inline-size: 240px; block-size: 40px; padding: 0 10px 0 5px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; text-align: start;
+}
+button.srv-btn { cursor: pointer; }
+button.srv-btn:hover { background: var(--surface-2); }
+.srv-btn > .icon { inline-size: 16px; block-size: 16px; flex: none; color: var(--muted); }
+.srv-icon {
+  inline-size: 28px; block-size: 28px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: var(--series-soft); color: var(--ink); font: 800 0.875rem/1 var(--display);
+}
+.srv-text { display: grid; flex: 1; min-inline-size: 0; line-height: 1.25; }
+.srv-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srv-text strong { font-weight: 600; font-size: 0.875rem; }
+.srv-text span { font-size: 0.75rem; color: var(--muted); }
+.srv-menu {
+  inline-size: 260px; max-block-size: calc(100dvh - 80px); overflow: auto; padding: 6px; margin: 0;
+  border-radius: 12px; border: 1px solid var(--pop-border); background: var(--pop-bg); color: var(--ink);
+  box-shadow: 0 12px 32px rgb(20 20 30 / 0.16);
+}
+.srv-menu:is(:popover-open, .\:popover-open) { animation: mwg-fade 150ms ease-out both; }
+.srv-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.srv-menu a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; min-block-size: var(--target); color: var(--ink); text-decoration: none; }
+.srv-menu a:hover { background: var(--surface-2); }
+.srv-menu a[aria-current] { background: var(--series-soft); font-weight: 600; }
+.srv-menu .srv-icon { inline-size: 28px; block-size: 28px; font-size: 0.8125rem; }
+.srv-menu a > .icon { inline-size: 16px; block-size: 16px; flex: none; color: var(--accent); }
+.srv-all { border-block-start: 1px solid var(--border); margin-block-start: 4px; padding-block-start: 4px; }
+.srv-all a { color: var(--accent); font-weight: 600; font-size: 0.9375rem; }
+@supports (position-area: block-end) {
+  .srv-menu { inset: auto; margin: 6px 0 0; position-area: block-end span-inline-end; position-try-fallbacks: flip-inline; }
+}
+@supports not (position-area: block-end) {
+  .srv-menu { position: fixed; inset: calc(var(--topbar-h, 64px) + 4px) auto auto 16px; }
+}
+/* «Who's who?» where it isn't open to the user: greyed out (not by colour only: dashed underline
+   and help cursor), and its toggletip says why. */
+.nav-off { border: 0; background: none; font-family: inherit; color: var(--muted); cursor: help; gap: 6px; }
+.nav-off .icon { inline-size: 14px; block-size: 14px; }
+.nav-off:hover, .nav-off:has(+ :popover-open) { background: var(--surface-2); color: var(--muted); }
+.tip-off:is(:popover-open, .\:popover-open) { display: grid; gap: 6px; }
+.tip-link { font-weight: 600; }
+@supports (position-area: block-end) { .tip-off { position-area: block-end span-inline-end; } }
+/* Phones: logo, picker and account on the first row; the links on a row of their own. */
+@media (max-width: 640px) {
+  .topbar:has(.srv) { flex-wrap: wrap; row-gap: 4px; padding-block: 8px 4px; }
+  .topbar:has(.srv) .topbar-left { display: contents; }
+  .topbar:has(.srv) .brand { order: 0; }
+  .topbar:has(.srv) .srv { order: 1; flex: 1 1 60%; }
+  .topbar:has(.srv) .srv-btn { max-inline-size: none; inline-size: 100%; border-radius: 10px; }
+  .topbar:has(.srv) .user { order: 2; }
+  .topbar:has(.srv) .topbar-left .nav { order: 3; flex: 1 0 100%; margin: 0 -6px; }
+  .topbar:has(.srv) .brand-text { display: none; }
+}
+/* «My evolution» beside the account: the user's own, the same whichever server is picked. */
+.nav-you { flex: none; margin-inline-start: auto; }
+.me-link { gap: 6px; }
+.me-link .icon { inline-size: 18px; block-size: 18px; }
+/* On a phone it goes to the end of the links' row, still apart from the server's links. */
+@media (max-width: 640px) {
+  .topbar:has(.srv) .user { display: contents; }
+  .topbar:has(.srv) .account-btn { order: 2; }
+  .topbar:has(.srv) .topbar-left .nav { flex: 1 1 auto; margin-inline-end: 0; }
+  .topbar:has(.srv) .nav-you { order: 4; padding-inline-start: 6px; border-inline-start: 1px solid var(--border); }
+}
+/* The narrowest phones: «My evolution» keeps its row as the icon alone; the name stays its label. */
+@media (max-width: 359px) {
+  .me-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

@@ -48,3 +48,7 @@ export const logout: Icon = () => icon(path('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2
 // An event marked on the chart.
 export const bookmark: Icon = () => icon(path('m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'))
 export const plus: Icon = () => icon(path('M12 5v14M5 12h14'))
+
+// The server picker's button, and «My evolution» in the top bar.
+export const chevronsUpDown: Icon = () => icon(path('m7 15 5 5 5-5M7 9l5-5 5 5'))
+export const trendingUp: Icon = () => icon(path('m22 7-8.5 8.5-5-5L2 17'), path('M16 7h6v6'))
