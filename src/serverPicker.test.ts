@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Guild } from './api'
-import { current, gameOff, guildOf, pickTarget, servers, teamLink, type Server } from './serverPicker'
+import { canTurnOnGame, current, guildOf, pickTarget, servers, teamLink, type Server } from './serverPicker'
 
 const guild = (id: string, name: string, access?: Guild['access']) => ({ discord_guild_id: id, name, access }) as Guild
 
@@ -70,12 +70,13 @@ describe('teamLink', () => {
   })
 })
 
-describe('gameOff', () => {
-  it('says why the game is closed to the user', () => {
-    expect(gameOff(s('1'), true)).toBeNull()
-    expect(gameOff(s('1', { game: false, gamesEnabled: false }), true)).toBe('offCanManage')
-    expect(gameOff(s('1', { game: false, gamesEnabled: false }), false)).toBe('off')
-    expect(gameOff(s('1', { game: false, gamesEnabled: true }), true)).toBe('notPlaying')
-    expect(gameOff(s('1', { game: false, gamesEnabled: null, role: 'member' }), false)).toBe('unknown')
+describe('canTurnOnGame', () => {
+  it('is only for an admin of a server with the game off', () => {
+    expect(canTurnOnGame(s('1'))).toBe(false)
+    expect(canTurnOnGame(s('1', { game: false, gamesEnabled: false }))).toBe(true)
+    expect(canTurnOnGame(s('1', { game: false, gamesEnabled: false, role: 'view' }))).toBe(false)
+    // On, but the user's roles don't play: nothing for them to turn on.
+    expect(canTurnOnGame(s('1', { game: false, gamesEnabled: true }))).toBe(false)
+    expect(canTurnOnGame(s('1', { game: false, gamesEnabled: null, role: 'member' }))).toBe(false)
   })
 })

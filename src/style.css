@@ -1316,8 +1316,6 @@ label.chip:has(:focus-visible) { outline: 2px solid var(--accent); outline-offse
   border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; text-align: start;
 }
 button.srv-btn { cursor: pointer; }
-/* With one server there is nothing to pick: a label, not a control. */
-.srv-only { border-color: transparent; padding-inline-start: 0; }
 button.srv-btn:hover { background: var(--surface-2); }
 .srv-btn > .icon { inline-size: 16px; block-size: 16px; flex: none; color: var(--muted); }
 .srv-icon {
@@ -1353,10 +1351,9 @@ button.srv-btn:hover { background: var(--surface-2); }
 .nav-off { border: 0; background: none; font-family: inherit; color: var(--muted); cursor: help; gap: 6px; }
 .nav-off .icon { inline-size: 14px; block-size: 14px; }
 .nav-off:hover, .nav-off:has(+ :popover-open) { background: var(--surface-2); color: var(--muted); }
-#game-off-tip { display: none; }
-#game-off-tip:is(:popover-open, .\:popover-open) { display: grid; gap: 6px; }
+.tip-off:is(:popover-open, .\:popover-open) { display: grid; gap: 6px; }
 .tip-link { font-weight: 600; }
-@supports (position-area: block-end) { #game-off-tip { position-area: block-end span-inline-end; } }
+@supports (position-area: block-end) { .tip-off { position-area: block-end span-inline-end; } }
 /* Phones: logo, picker and account on the first row; the links on a row of their own. */
 @media (max-width: 640px) {
   .topbar:has(.srv) { flex-wrap: wrap; row-gap: 4px; padding-block: 8px 4px; }
@@ -1378,4 +1375,8 @@ button.srv-btn:hover { background: var(--surface-2); }
   .topbar:has(.srv) .account-btn { order: 2; }
   .topbar:has(.srv) .topbar-left .nav { flex: 1 1 auto; margin-inline-end: 0; }
   .topbar:has(.srv) .nav-you { order: 4; padding-inline-start: 6px; border-inline-start: 1px solid var(--border); }
+}
+/* The narrowest phones: «My evolution» keeps its row as the icon alone; the name stays its label. */
+@media (max-width: 359px) {
+  .me-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

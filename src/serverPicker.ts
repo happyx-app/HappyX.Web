@@ -66,12 +66,6 @@ export function pickTarget(s: Server, spot: Spot | null, period?: string): strin
 // «Team» goes back to the period last chosen there.
 export const teamLink = (id: string, period?: string) => `#/g/${id}${period ? `?p=${encodeURIComponent(period)}` : ''}`
 
-// Why «Who's who?» isn't open to the user in a server: it is off there (and whether they can turn
-// it on), or it is on but they don't play (their roles), or we can't tell.
-export type GameOff = 'offCanManage' | 'off' | 'notPlaying' | 'unknown'
-export function gameOff(s: Server, canManage: boolean): GameOff | null {
-  if (s.game) return null
-  if (s.gamesEnabled === false) return canManage ? 'offCanManage' : 'off'
-  if (s.gamesEnabled === true) return 'notPlaying'
-  return 'unknown'
-}
+// Whether «Who's who?» shows greyed, with the way to turn it on: only where it is off and the
+// user administers the server. Where they can't do anything about it, it isn't shown.
+export const canTurnOnGame = (s: Server) => !s.game && s.role === 'admin' && s.gamesEnabled === false

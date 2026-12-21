@@ -38,6 +38,7 @@ import * as picker from './serverPicker'
 
 // Routes live in the hash so nginx only has to serve index.html:
 //   #/                       servers (or my evolution for someone who manages none); the landing page when logged out
+//   #/servers                every server the user is in (the picker's «All servers»)
 //   #/about                  the landing page
 //   #/g/<guildID>?p=<preset> one server's dashboard
 //   #/g/<guildID>/settings   its settings
@@ -93,6 +94,8 @@ async function route() {
     return renderGames(me)
   }
   if (path === '/privacy') return renderPrivacy(me)
+  // Every server, always: «All servers» in the picker. #/ instead picks a start page.
+  if (path === '/servers') return renderGuilds(me)
   const settingsID = path.match(/^\/g\/(\d+)\/settings$/)?.[1]
   if (settingsID) return renderSettings(me, settingsID, new URLSearchParams(query).get('f'))
   const guildID = path.match(/^\/g\/(\d+)$/)?.[1]
@@ -361,6 +364,28 @@ function markSection(bar: HTMLElement, active: Section) {
   markOf.get(bar)?.(spot, guild)
 }
 
+// Reads the user's servers again and swaps the top bar on the page for one built from them (a
+// setting changed what the bar shows). The page itself stays as it is.
+async function refreshBar() {
+  let fresh: api.Me
+  try {
+    fresh = await api.me()
+  } catch {
+    return // The bar catches up on the next page.
+  }
+  fresh.games ??= []
+  fresh.member_guilds ??= []
+  fresh.paused_guilds ??= []
+  me = fresh
+  const old = app.querySelector<HTMLElement>('header.topbar[data-shell]')
+  if (!old) return
+  const bar = header(fresh, sectionOf.get(old))
+  if (bar === old) return
+  old.replaceWith(bar)
+  markSection(bar, sectionOf.get(bar) ?? 'none')
+  stickUnderTopbar()
+}
+
 // The server last on screen, so pages that aren't about one (My evolution) keep the bar on it,
 // also after a reload. Storage may be blocked: the bar then starts on the first server.
 const serverKey = 'happyx.server'
@@ -404,24 +429,25 @@ function buildHeader(m: api.Me, list: picker.Server[]) {
   const name = h('strong', {})
   const sub = h('span', {})
   const icon = h('span', { class: 'srv-icon', 'aria-hidden': 'true' })
-  const menuList = h('ul', { role: 'list' })
+  const menuList = h('ul', { role: 'list', 'aria-label': t('guilds.title') })
   const menu = list.length > 1
-    ? h('div', { id: 'server-menu', class: 'srv-menu', popover: 'auto', 'aria-label': t('guilds.title'), onfocusout: closeOnLeave }, menuList)
+    ? h('div', { id: 'server-menu', class: 'srv-menu', popover: 'auto' }, menuList)
     : null
   const pick = menu ? h('button', { class: 'srv-btn', type: 'button', popovertarget: 'server-menu' }, icon, h('span', { class: 'srv-text' }, name, sub), icons.chevronsUpDown()) : null
   const pickerBox = list.length
-    ? h('div', { class: 'srv' }, pick ?? h('div', { class: 'srv-btn srv-only' }, icon, h('span', { class: 'srv-text' }, name, sub)), menu)
+    // Focus leaving the picker (its button or its list) closes the list, also with Shift+Tab.
+    ? h('div', { class: 'srv', onfocusout: (e: Event) => { const to = (e as FocusEvent).relatedTarget as Node | null; if (to && !(e.currentTarget as HTMLElement).contains(to)) menu?.hidePopover() } }, pick ?? h('div', { class: 'srv-btn srv-only' }, icon, h('span', { class: 'srv-text' }, name, sub)), menu)
     : null
 
   const team = h('a', { href: '#/', class: 'nav-link' }, t('nav.team'))
   const game = h('a', { href: '#/', class: 'nav-link' }, t('game.title'))
   // The game where it isn't open to the user: greyed out, and hovering, focusing or tapping it
   // says why («interest-triggered-tooltips»: a toggletip, so touch and keyboard reach it too).
-  // Not a plain tooltip: for who can turn the game on it holds a link to do it, so it is an auto
-  // popover (closes on a click outside or Esc) that hovering also opens.
+  // A hint popover, as toggletip's, so hovering it doesn't close an open menu; it holds the link
+  // to turn the game on, and closes when focus leaves it.
   const offText = h('p', {}, t('game.off'))
   const offLink = h('a', { href: '#/', class: 'tip-link' }, t('game.off.turnOn'))
-  const offTip = h('div', { id: 'game-off-tip', popover: 'auto', class: 'tip', onfocusout: closeOnLeave, onclick: (e: Event) => (e.target as Element).closest('a') && offTip.hidePopover() }, offText, offLink)
+  const offTip = h('div', { id: 'game-off-tip', popover: 'hint', class: 'tip tip-off', onfocusout: closeOnLeave, onclick: (e: Event) => (e.target as Element).closest('a') && offTip.hidePopover() }, offText, offLink)
   const gameOff = h('button', {
     type: 'button', class: 'nav-link nav-off', 'aria-disabled': 'true',
     interestfor: 'game-off-tip', popovertarget: 'game-off-tip',
@@ -482,12 +508,10 @@ function buildHeader(m: api.Me, list: picker.Server[]) {
       team.hidden = !cur.team
       team.href = picker.teamLink(cur.id, periodOf.get(cur.id))
       game.href = `#/game/${cur.id}`
-      const g = m.guilds.find((x) => x.discord_guild_id === cur.id)
-      const off = picker.gameOff(cur, !!g && api.canManage(g))
-      game.hidden = off !== null
+      game.hidden = !cur.game
       // Greyed only for who can turn it on, with the link to do it; for everyone else it isn't
       // shown (Joan, 2026-12-21).
-      gameOff.hidden = off !== 'offCanManage'
+      gameOff.hidden = !picker.canTurnOnGame(cur)
       offLink.href = `#/g/${cur.id}/settings?f=games`
     }
     // The page's link is marked only while it shows the bar's server.
@@ -507,7 +531,7 @@ function buildHeader(m: api.Me, list: picker.Server[]) {
             h('span', { class: 'srv-icon', 'aria-hidden': 'true' }, initial(sv.name)), h('span', { class: 'srv-text' }, h('strong', {}, sv.name), h('span', {}, role(sv))), sv === cur ? icons.check() : null),
         ),
       ),
-      h('li', { class: 'srv-all' }, h('a', { href: '#/', onclick: () => menu?.hidePopover() }, t('picker.all'))),
+      h('li', { class: 'srv-all' }, h('a', { href: '#/servers', onclick: () => menu?.hidePopover() }, t('picker.all'))),
     )
   })
   return bar
@@ -666,7 +690,10 @@ const refreshLine = (next?: string, label = t('guilds.refresh')) =>
   h('p', { class: 'muted small refresh-line' }, t('guilds.added'), ' ', h('a', { class: 'btn btn-outline', href: api.refreshURL(next) }, label))
 
 function renderGuilds(m: api.Me) {
-  const list = m.guilds.length || memberGuilds(m).length
+  // Servers where the user only plays (no panel, not listed as a member) open their game.
+  const listed = new Set([...m.guilds, ...memberGuilds(m)].map((g) => g.discord_guild_id))
+  const playOnly = m.games.filter((g) => !listed.has(g.discord_guild_id))
+  const list = m.guilds.length || memberGuilds(m).length || playOnly.length
     ? h(
         'ul',
         { class: 'guild-list' },
@@ -694,6 +721,18 @@ function renderGuilds(m: api.Me) {
           ),
         ),
         ...memberGuilds(m).map((g) => memberGuildCard(g, pausedIn(m, g.discord_guild_id).length > 0)),
+        ...playOnly.map((g) =>
+          h(
+            'li',
+            {},
+            h(
+              'a',
+              { class: 'card guild-card', href: `#/game/${g.discord_guild_id}` },
+              h('span', { class: 'guild-icon', 'aria-hidden': 'true' }, g.name.slice(0, 1).toUpperCase()),
+              h('span', { class: 'guild-text' }, h('strong', {}, g.name), h('span', { class: 'muted small' }, t('game.title'))),
+            ),
+          ),
+        ),
       )
     : h(
         'div',
@@ -801,7 +840,7 @@ async function renderGuild(m: api.Me, guildID: string, preset: Preset, chosen = 
   if (!g) {
     const member = memberGuilds(m).find((x) => x.discord_guild_id === guildID)
     if (member) return renderMemberGuild(m, member)
-    page(header(m), h('main', { class: 'container' }, h('div', { class: 'card empty' }, h('p', {}, t('guild.notFound')), h('a', { class: 'btn', href: '#/' }, t('nav.servers')))))
+    page(header(m), h('main', { class: 'container' }, h('div', { class: 'card empty' }, h('p', {}, t('guild.notFound')), h('a', { class: 'btn', href: '#/servers' }, t('nav.servers')))))
     return
   }
   if (chosen) periodOf.set(guildID, preset)
@@ -1856,7 +1895,7 @@ function swatch(color: string) {
 async function renderSettings(m: api.Me, guildID: string, focus: string | null = null) {
   const g = m.guilds.find((x) => x.discord_guild_id === guildID)
   if (!g) {
-    page(header(m), h('main', { class: 'container' }, h('div', { class: 'card empty' }, h('p', {}, t('guild.notFound')), h('a', { class: 'btn', href: '#/' }, t('nav.servers')))))
+    page(header(m), h('main', { class: 'container' }, h('div', { class: 'card empty' }, h('p', {}, t('guild.notFound')), h('a', { class: 'btn', href: '#/servers' }, t('nav.servers')))))
     return
   }
   // Back to the charts as they were left: the same period.
@@ -1874,6 +1913,9 @@ async function renderSettings(m: api.Me, guildID: string, focus: string | null =
     const before = m.guilds.find((x) => x.discord_guild_id === updated.discord_guild_id)
     m.guilds = m.guilds.map((x) => (x.discord_guild_id === updated.discord_guild_id ? { ...updated, access: x.access } : x))
     if (before?.canvas_enabled !== updated.canvas_enabled) reloadCanvas()
+    // Who plays depends on the game being on (and on roles the API knows): ask again and redraw the
+    // top bar, so its «Who's who?» link follows at once.
+    if (before?.games_enabled !== updated.games_enabled) void refreshBar()
   }
   const sections: [label: string, card: HTMLElement | null][] = [
     [t('settings.title'), settingsForm(g, onSaved, () => renderLanding(null))],
@@ -2011,7 +2053,7 @@ function renderDeleted(m: api.Me, name: string) {
         { class: 'card empty' },
         h('h1', {}, t('danger.done.title')),
         h('p', {}, t('danger.done.body', { name })),
-        h('a', { class: 'btn', href: '#/' }, t('nav.servers')),
+        h('a', { class: 'btn', href: '#/servers' }, t('nav.servers')),
       ),
     ),
   )
