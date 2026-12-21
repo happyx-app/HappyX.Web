@@ -34,6 +34,7 @@ import * as survey from './surveyMessage'
 import { confetti } from './confetti'
 import { face, react } from './face'
 import { reloadCanvas, showCanvas } from './canvas'
+import * as sidebar from './sidebar'
 
 // Routes live in the hash so nginx only has to serve index.html:
 //   #/                       servers (or my evolution for someone who manages none); the landing page when logged out
@@ -339,50 +340,103 @@ const brand = (slot = 'header') =>
 
 type Section = 'me' | 'servers' | 'games' | 'privacy' | 'none'
 
-// The signed-in top bar. It is the same bar on every page, so it is built once and kept (see
-// shell); a page only moves the «you are here» mark between its links.
+// MOCKUP ONLY: how «Who's who?» shows in a server where it isn't open to the user. Built twice,
+// with VITE_GAME_OFF=hide and without, to compare both.
+const gameOffStyle: 'hide' | 'grey' = import.meta.env.VITE_GAME_OFF === 'hide' ? 'hide' : 'grey'
+
+// The signed-in top bar: the logo, the server picker, the current server's pages and the user's
+// own, and the account. It is the same bar on every page, so it is built once and kept (see
+// shell); a page only moves the «you are here» mark and points it at its server.
 function header(m: api.Me, active: Section = 'servers') {
-  const links = { me: true, servers: m.guilds.length > 0 || memberGuilds(m).length > 0, games: m.games.length > 0 }
-  const key = JSON.stringify(['header', m.user.discord_user_id, m.user.username, m.user.avatar, links])
-  const bar = shell(key, () => buildHeader(m, links))
+  const list = sidebar.servers(m)
+  const key = JSON.stringify(['header', m.user.discord_user_id, m.user.username, m.user.avatar, list])
+  const bar = shell(key, () => buildHeader(m, list))
   sectionOf.set(bar, active)
   return bar
 }
 
 // The «you are here» mark of a signed-in top bar; page() moves it when it draws the page.
 const sectionOf = new WeakMap<HTMLElement, Section>()
+const markOf = new WeakMap<HTMLElement, (spot: sidebar.Spot | null, guild: string | null) => void>()
 function markSection(bar: HTMLElement, active: Section) {
-  for (const a of bar.querySelectorAll<HTMLAnchorElement>('a[data-section]')) {
-    const on = a.dataset.section === active
-    a.classList.toggle('nav-on', on)
-    if (on) a.setAttribute('aria-current', 'page')
-    else a.removeAttribute('aria-current')
+  const path = location.hash.replace(/^#/, '').split('?')[0]
+  const guild = sidebar.guildOf(path)
+  const spot: sidebar.Spot | null = active === 'me' ? 'me' : path.startsWith('/game/') ? 'game' : path.endsWith('/settings') ? 'settings' : guild ? 'team' : null
+  markOf.get(bar)?.(spot, guild)
+}
+
+// The server last on screen, so pages that aren't about one (My evolution) keep the bar on it,
+// also after a reload. Storage may be blocked: the bar then starts on the first server.
+const serverKey = 'happyx.server'
+function rememberedServer(): string | null {
+  try {
+    return localStorage.getItem(serverKey)
+  } catch {
+    return null
+  }
+}
+function rememberServer(id: string) {
+  try {
+    localStorage.setItem(serverKey, id)
+  } catch {
+    // Not remembered: nothing else depends on it.
   }
 }
 
-function buildHeader(m: api.Me, links: Record<'me' | 'servers' | 'games', boolean>) {
+// Light dismiss covers clicks and Esc, not Tab: leaving a popover with the keyboard closes it too,
+// so focus never sits on something it covers. Focus going to its own button is not leaving.
+function closeOnLeave(e: Event) {
+  const pop = e.currentTarget as HTMLElement
+  const to = (e as FocusEvent).relatedTarget as Node | null
+  if (to && !pop.contains(to) && !(to instanceof Element && to.matches(`[popovertarget="${pop.id}"]`))) pop.hidePopover()
+}
+
+function buildHeader(m: api.Me, list: sidebar.Server[]) {
   const u = m.user
+  const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?'
+  const role = (sv: sidebar.Server) => t(`side.role.${sv.role}`)
   // Some networks block Discord's image server: show the name's initial instead of a broken image.
   const avatar: HTMLElement = h('img', {
     class: 'avatar',
     alt: '',
     src: api.avatarURL(u.discord_user_id, u.avatar),
-    onerror: () => avatar.replaceWith(h('span', { class: 'avatar avatar-initial', 'aria-hidden': 'true' }, [...u.username.trim()][0]?.toUpperCase() ?? '?')),
+    onerror: () => avatar.replaceWith(h('span', { class: 'avatar avatar-initial', 'aria-hidden': 'true' }, initial(u.username))),
   })
-  return h(
+
+  // The picker: the current server, and a popover with every server (each opens the same page
+  // there) and the list of all of them. With one server it is just its name.
+  const name = h('strong', {})
+  const sub = h('span', {})
+  const icon = h('span', { class: 'srv-icon', 'aria-hidden': 'true' })
+  const menuList = h('ul', { role: 'list' })
+  const menu = list.length > 1
+    ? h('div', { id: 'server-menu', class: 'srv-menu', popover: 'auto', 'aria-label': t('guilds.title'), onfocusout: closeOnLeave }, menuList)
+    : null
+  const pick = menu ? h('button', { class: 'srv-btn', type: 'button', popovertarget: 'server-menu' }, icon, h('span', { class: 'srv-text' }, name, sub), icons.chevronsUpDown()) : null
+  const picker = list.length
+    ? h('div', { class: 'srv' }, pick ?? h('div', { class: 'srv-btn srv-only' }, icon, h('span', { class: 'srv-text' }, name, sub)), menu)
+    : null
+
+  const team = h('a', { href: '#/', class: 'nav-link' }, t('nav.team'))
+  const game = h('a', { href: '#/', class: 'nav-link' }, t('game.title'))
+  // The game where it isn't open to the user: greyed out, and hovering, focusing or tapping it
+  // says why («interest-triggered-tooltips»: a toggletip, so touch and keyboard reach it too).
+  const offTip = h('div', { id: 'game-off-tip', popover: 'hint', role: 'tooltip', class: 'tip' })
+  const gameOff = h('button', {
+    type: 'button', class: 'nav-link nav-off', 'aria-describedby': 'game-off-tip',
+    interestfor: 'game-off-tip', popovertarget: 'game-off-tip', popovertargetaction: 'show',
+  }, t('game.title'))
+  const meLink = h('a', { href: '#/me', class: 'nav-link' }, t('nav.me'))
+
+  const bar = h(
     'header',
     { class: 'topbar' },
     h(
       'div',
       { class: 'topbar-left' },
       brand(),
-      h(
-        'nav',
-        { class: 'nav', 'aria-label': t('nav.main') },
-        h('a', { href: '#/me', class: 'nav-link', 'data-section': 'me' }, t('nav.me')),
-        links.servers ? h('a', { href: '#/', class: 'nav-link', 'data-section': 'servers' }, t('nav.servers')) : null,
-        links.games ? h('a', { href: '#/games', class: 'nav-link', 'data-section': 'games' }, t('nav.games')) : null,
-      ),
+      picker,
+      h('nav', { class: 'nav', 'aria-label': t('nav.main') }, list.length ? team : null, list.length ? game : null, list.length ? gameOff : null, list.length ? offTip : null, meLink),
     ),
     // «content-first-noise-reduction»: theme, language and log out go in a popover behind the
     // account button instead of four controls in the bar. popovertarget gives click, Enter, Esc
@@ -395,17 +449,7 @@ function buildHeader(m: api.Me, links: Record<'me' | 'servers' | 'games', boolea
       // outside close it, and focus moves into it (to the radio with autofocus).
       h(
         'dialog',
-        {
-          id: 'account-menu', class: 'account-menu', popover: 'auto', 'aria-labelledby': 'account-who',
-          // Light dismiss covers clicks and Esc, not Tab: leaving it with the keyboard closes it
-          // too, so focus never sits on something the menu covers.
-          onfocusout: (e: Event) => {
-            const menu = e.currentTarget as HTMLElement
-            const to = (e as FocusEvent).relatedTarget as Node | null
-            // The button toggles it by itself; focus going there is not leaving.
-            if (to && !menu.contains(to) && !(to instanceof Element && to.matches(`[popovertarget="${menu.id}"]`))) menu.hidePopover()
-          },
-        },
+        { id: 'account-menu', class: 'account-menu', popover: 'auto', 'aria-labelledby': 'account-who', onfocusout: closeOnLeave },
         h('p', { class: 'account-who' }, h('strong', { id: 'account-who' }, u.username), h('span', { class: 'muted small' }, t('account.via'))),
         themeField(),
         languageField(),
@@ -423,6 +467,45 @@ function buildHeader(m: api.Me, links: Record<'me' | 'servers' | 'games', boolea
       ),
     ),
   )
+
+  markOf.set(bar, (spot, shown) => {
+    if (shown && list.some((sv) => sv.id === shown)) rememberServer(shown)
+    const cur = sidebar.current(list, shown, rememberedServer())
+    if (cur) {
+      name.textContent = cur.name
+      sub.textContent = role(cur)
+      icon.textContent = initial(cur.name)
+      pick?.setAttribute('aria-label', t('side.pick', { name: cur.name }))
+      team.hidden = !cur.team
+      team.href = sidebar.teamLink(cur.id, periodOf.get(cur.id))
+      game.href = `#/game/${cur.id}`
+      const g = m.guilds.find((x) => x.discord_guild_id === cur.id)
+      const off = sidebar.gameOff(cur, !!g && api.canManage(g))
+      game.hidden = off !== null
+      gameOff.hidden = off === null || gameOffStyle === 'hide'
+      if (off) offTip.textContent = t(`game.off.${off}`)
+    }
+    // The page's link is marked only while it shows the bar's server.
+    const links: [sidebar.Spot, HTMLAnchorElement][] = [['team', team], ['game', game], ['me', meLink]]
+    for (const [key, a] of links) {
+      const on = key === spot && (spot === 'me' || shown === cur?.id)
+      a.classList.toggle('nav-on', on)
+      if (on) a.setAttribute('aria-current', 'page')
+      else a.removeAttribute('aria-current')
+    }
+    menuList.replaceChildren(
+      ...list.map((sv) =>
+        h(
+          'li',
+          {},
+          h('a', { href: sidebar.pickTarget(sv, spot, periodOf.get(sv.id)), ...(sv === cur ? { 'aria-current': 'true' } : {}), onclick: () => menu?.hidePopover() },
+            h('span', { class: 'srv-icon', 'aria-hidden': 'true' }, initial(sv.name)), h('span', { class: 'srv-text' }, h('strong', {}, sv.name), h('span', {}, role(sv))), sv === cur ? icons.check() : null),
+        ),
+      ),
+      h('li', { class: 'srv-all' }, h('a', { href: '#/', onclick: () => menu?.hidePopover() }, t('side.all'))),
+    )
+  })
+  return bar
 }
 
 const shots: Record<string, string> = { 'en-light': panelEnLight, 'en-dark': panelEnDark, 'es-light': panelEsLight, 'es-dark': panelEsDark }

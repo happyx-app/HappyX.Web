@@ -3,6 +3,16 @@
 
 const en = {
   'nav.main': 'Main',
+  'nav.team': 'Team',
+  'side.pick': '{name}, change server',
+  'side.all': 'All servers',
+  'side.role.admin': 'Admin',
+  'side.role.view': 'View only',
+  'side.role.member': 'Member',
+  'game.off.offCanManage': "Who's who? is off in this server. You can turn it on in Settings.",
+  'game.off.off': "Who's who? is off in this server.",
+  'game.off.notPlaying': "You don't play Who's who? in this server: your roles aren't among the ones that play.",
+  'game.off.unknown': "You don't play Who's who? in this server.",
   'account.menu': 'Account',
   'account.via': 'Signed in with Discord',
   'account.logout': 'Sign out',
@@ -706,6 +716,16 @@ export type Key = keyof typeof en
 
 const es: Record<Key, string> = {
   'nav.main': 'Principal',
+  'nav.team': 'Equipo',
+  'side.pick': '{name}, cambiar de servidor',
+  'side.all': 'Todos los servidores',
+  'side.role.admin': 'Administras',
+  'side.role.view': 'Puedes ver',
+  'side.role.member': 'Participas',
+  'game.off.offCanManage': '¿Quién es quién? está desactivado en este servidor. Puedes activarlo en Ajustes.',
+  'game.off.off': '¿Quién es quién? está desactivado en este servidor.',
+  'game.off.notPlaying': 'No juegas a ¿Quién es quién? en este servidor: tus roles no están entre los que juegan.',
+  'game.off.unknown': 'No juegas a ¿Quién es quién? en este servidor.',
   'account.menu': 'Tu cuenta',
   'account.via': 'Sesión iniciada con Discord',
   'account.logout': 'Cerrar sesión',

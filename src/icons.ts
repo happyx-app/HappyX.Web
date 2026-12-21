@@ -48,3 +48,9 @@ export const logout: Icon = () => icon(path('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2
 // An event marked on the chart.
 export const bookmark: Icon = () => icon(path('m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'))
 export const plus: Icon = () => icon(path('M12 5v14M5 12h14'))
+
+// The side bar's links: the team, the game, the user's own answers; and the server picker.
+export const team: Icon = () => icon(path('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'), s('circle', { cx: 9, cy: 7, r: 4 }), path('M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'))
+export const game: Icon = () => icon(path('M7.9 20A9 9 0 1 0 4 16.1L2 22z'), path('M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01'))
+export const smile: Icon = () => icon(s('circle', { cx: 12, cy: 12, r: 10 }), path('M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'))
+export const chevronsUpDown: Icon = () => icon(path('m7 15 5 5 5-5M7 9l5-5 5 5'))
