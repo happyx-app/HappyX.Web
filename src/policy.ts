@@ -12,7 +12,7 @@ import { lang } from './i18n'
 export const updated = '2026-12-21'
 
 // The shape of a legal page, shared with the terms of service (terms.ts).
-export type Inline = string | { text: string; href: string }
+export type Inline = string | { text: string; href: string } | { code: string }
 export type Block = { p: Inline[] } | { ul: Inline[][] }
 export type Section = { title: string; body: Block[] }
 export type Policy = { title: string; updated: string; intro: string; sections: Section[] }
@@ -43,19 +43,23 @@ const es = (): Policy => ({
             ['Al entrar en la web: una cookie de sesión con tu ID, nombre, avatar y los servidores que gestionas. Caduca a las 12 horas y HappyX no guarda una copia.'],
           ],
         },
-        { p: ['HappyX no guarda tu email ni tu contraseña o token de Discord, no lee los mensajes de los canales y no usa cookies de analítica ni de publicidad.'] },
+        { p: ['HappyX no guarda tu email ni tu contraseña o token de Discord y no lee los mensajes de los canales.'] },
       ],
     },
     {
       title: 'Cookies y lo que se guarda en tu navegador',
       body: [
-        { p: ['Solo las que hacen falta para que la web funcione o para recordar lo que eliges. Ninguna es de terceros ni sirve para analítica o publicidad, así que no se pide consentimiento.'] },
+        { p: ['Solo lo que hace falta para que la web funcione o para recordar lo que eliges. Nada es de terceros ni sirve para analítica o publicidad, así que no se pide consentimiento.'] },
         {
           ul: [
-            ['Cookie happyx_session: mantiene tu sesión. 12 horas.'],
-            ['Cookie happyx_oauth_state: comprueba que el inicio de sesión con Discord lo empezaste tú. 10 minutos.'],
-            ['Cookie happyx_oauth_next: la página a la que volver después de iniciar sesión. 10 minutos.'],
-            ['En tu navegador, hasta que lo borres: el idioma (happyx.lang), el tema (happyx.theme), el último servidor que miraste (happyx.server) y si ya viste el aviso del lienzo (happyx.canvas.seen) o la celebración de cada ronda del juego (happyx.game.seen…).'],
+            ['Mantener tu sesión: cookie ', code('happyx_session'), ', 12 horas.'],
+            ['Comprobar que el inicio de sesión con Discord lo empezaste tú: cookie ', code('happyx_oauth_state'), ', 10 minutos.'],
+            ['Volver a la página en la que estabas después de iniciar sesión: cookie ', code('happyx_oauth_next'), ', 10 minutos.'],
+            [
+              'Recordar, en tu navegador hasta que borres sus datos, el idioma (', code('happyx.lang'), '), el tema (', code('happyx.theme'),
+              '), el último servidor que miraste (', code('happyx.server'), ') y si ya viste el aviso del lienzo (', code('happyx.canvas.seen'),
+              ') o la celebración de cada partida de «¿Quién es quién?» (', code('happyx.game.seen.*'), ').',
+            ],
           ],
         },
         { p: ['Los avatares se cargan desde los servidores de Discord, que ven tu dirección IP.'] },
@@ -160,22 +164,26 @@ const en = (): Policy => ({
             ['When you log in to the website: a session cookie with your ID, name, avatar and the servers you manage. It expires after 12 hours and HappyX keeps no copy of it.'],
           ],
         },
-        { p: ["HappyX doesn't store your email or your Discord password or token, doesn't read channel messages and uses no analytics or advertising cookies."] },
+        { p: ["HappyX doesn't store your email or your Discord password or token, and doesn't read channel messages."] },
       ],
     },
     {
       title: 'Cookies and what is saved in your browser',
       body: [
-        { p: ['Only what the website needs to work or to remember your choices. None are third-party or used for analytics or advertising, so no consent is asked for.'] },
+        { p: ['Only what the website needs to work or to remember your choices. Nothing is third-party or used for analytics or advertising, so no consent is asked for.'] },
         {
           ul: [
-            ['Cookie happyx_session: keeps you logged in. 12 hours.'],
-            ['Cookie happyx_oauth_state: checks that you started the Discord login yourself. 10 minutes.'],
-            ['Cookie happyx_oauth_next: the page to return to after logging in. 10 minutes.'],
-            ['In your browser, until you clear it: the language (happyx.lang), the theme (happyx.theme), the last server you looked at (happyx.server), and whether you already saw the canvas hint (happyx.canvas.seen) or each game round’s celebration (happyx.game.seen…).'],
+            ['Keeping you logged in: cookie ', code('happyx_session'), ', 12 hours.'],
+            ['Checking that you started the Discord login yourself: cookie ', code('happyx_oauth_state'), ', 10 minutes.'],
+            ['Returning to the page you were on after logging in: cookie ', code('happyx_oauth_next'), ', 10 minutes.'],
+            [
+              'Remembering, in your browser until you clear your browser data, the language (', code('happyx.lang'), '), the theme (', code('happyx.theme'),
+              '), the last server you looked at (', code('happyx.server'), ') and whether you already saw the canvas hint (', code('happyx.canvas.seen'),
+              ") or each «Who's who?» round's celebration (", code('happyx.game.seen.*'), ').',
+            ],
           ],
         },
-        { p: ['Avatars load from Discord’s servers, which see your IP address.'] },
+        { p: ["Avatars load from Discord's servers, which see your IP address."] },
       ],
     },
     {
@@ -259,7 +267,16 @@ const en = (): Policy => ({
 export const policyFor = (code: string): Policy => (code === 'es' ? es() : en())
 
 const inline = (parts: Inline[]) =>
-  parts.map((x) => (typeof x === 'string' ? x : h('a', x.href.startsWith('http') ? { href: x.href, rel: 'noopener', target: '_blank' } : { href: x.href }, x.text)))
+  parts.map((x) =>
+    typeof x === 'string'
+      ? x
+      : 'code' in x
+        ? h('code', {}, x.code)
+        : h('a', x.href.startsWith('http') ? { href: x.href, rel: 'noopener', target: '_blank' } : { href: x.href }, x.text),
+  )
+
+// A name as the browser shows it (a cookie, a storage key), set apart from the prose.
+const code = (name: string) => ({ code: name })
 
 // policyPage is the page's content, for the current language.
 export const policyPage = () => legalPage(policyFor(lang), updated)

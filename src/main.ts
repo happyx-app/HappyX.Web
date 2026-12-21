@@ -487,17 +487,20 @@ function buildHeader(m: api.Me, list: picker.Server[]) {
               'div',
               { class: 'account-actions' },
               // «Your data» was only in the footer: here too, by the account it belongs to.
-              h('a', { href: '#/privacy', class: 'btn btn-ghost account-action', onclick: () => document.getElementById('account-menu')?.hidePopover() }, icons.database(), t('privacy.title')),
+              h('a', { href: '#/privacy', class: 'btn btn-ghost account-action', onclick: () => document.getElementById('account-menu')?.hidePopover() }, icons.database(), t('account.data')),
               h('button', {
                 class: 'btn btn-ghost account-action', type: 'button',
                 onclick: async (e: Event) => {
-                  // One log out, however many clicks; back on if it fails, to try again.
+                  // One log out, however many clicks; if it fails, say so and allow another try.
                   const out = e.currentTarget as HTMLButtonElement
+                  const said = out.nextElementSibling as HTMLElement
                   out.disabled = true
+                  said.textContent = ''
                   try {
                     await api.logout()
                   } catch {
                     out.disabled = false
+                    said.textContent = t('account.logout.failed')
                     return
                   }
                   me = null
@@ -505,6 +508,7 @@ function buildHeader(m: api.Me, list: picker.Server[]) {
                   route()
                 },
               }, icons.logout(), t('account.logout')),
+              h('p', { class: 'small error account-said', role: 'status' }),
             ),
       ),
     ),
